@@ -236,9 +236,10 @@ i{font-style:normal;display:block}
 /* финал недоступен, пока не взят карандаш */
 .slide.locked{display:none}
 
-/* кнопка «без анимации» — только на телефонах с «Уменьшением движения» */
-.calmb{grid-row:3;align-self:end;justify-self:center;position:relative;z-index:6;margin-bottom:calc(var(--u)*8);padding:8px 14px;border:0;background:none;font:600 14px/1.3 Nunito,sans-serif;color:#3d2618;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.intro.done .calmb{visibility:hidden}
+/* картинки главы ещё едут — крутится красный моточек */
+#ld{position:absolute;left:50%;top:44%;width:38px;height:38px;margin:-19px;border-radius:50%;border:4px dotted #D7263D;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+#ld.show{opacity:1;transition-delay:.35s;animation:ldr 2.4s linear infinite}
+@keyframes ldr{to{transform:rotate(360deg)}}
 
 /* box.css — интро-коробка (SCENE.box + BOXANIM). Только transform/opacity. */
 .bxs .bxM,.bxs .bxB,.bxs .lidM,.bxs .bowM,.bxs .bowW,.bxs .tagM,.bxs .glowM,.bxs .glowF,.bxs .pawM,.bxs .peekSM,.bxs .peekBM,
@@ -1117,6 +1118,8 @@ i{font-style:normal;display:block}
 @keyframes c10wag{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 
 </style>
+<link rel="preload" as="image" href="assets/intro/box_body.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/intro/box_lid.webp" fetchpriority="high">
 <style id="lively">
 
   .c10.s4.took .k10-spp{animation:c10in .18s ease-out .55s both}
@@ -1196,13 +1199,14 @@ i{font-style:normal;display:block}
 
 </style>
 <script>
-window.CALM = /[?&]calm\b/.test(location.search); try { CALM = CALM || localStorage.getItem("nit-calm") === "1"; } catch (e) {}
+window.CALM = /[?&]calm\b/.test(location.search);
 if (CALM) { document.getElementById("calm").media = "all"; document.getElementById("lively").media = "not all"; }
 </script>
 </head>
 <body>
 <main class="stage" id="stage">
   <div class="deck" id="deck" tabindex="-1"></div>
+  <i id="ld" aria-hidden="true"></i>
   <div class="prog" id="prog"></div>
   <div class="hint" id="hint"><i>листай вверх</i><svg viewBox="0 0 34 40" fill="none" stroke="#5a4636" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 36V6M6 16L17 5l11 11"/></svg></div>
   <button class="snd" id="snd" aria-label="Звук" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
@@ -3232,7 +3236,7 @@ const TEXT = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const Q = new URLSearchParams(location.search);
 const STILL = Q.has("still");
-const RM = !!window.CALM || STILL;   // без анимации — только если человек сам нажал кнопку на обложке
+const RM = !!window.CALM || STILL;   // без анимации — только для проверки, по адресу с ?calm
 if (Q.has("w")) { const st = document.createElement("style"); st.textContent = `.stage{max-width:${+Q.get("w")}px!important}`; document.head.appendChild(st); }
 if (STILL) { const st = document.createElement("style"); st.textContent = ".on *,.on,.took *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.eyes,.tail,.hint svg{animation:none!important}.slide.on .tx .ln{animation-delay:0s!important}"; document.head.appendChild(st); }
 
@@ -3299,7 +3303,6 @@ function introHTML() {
     <div class="hdr t0">${plaque(`<h1>${t}</h1>${UL}`, { seed: 5, rot: -.5, tape: tape("r", 60, -2), spk: SPK })}${chip(TEXT.subtitle, 31)}</div>
     <figure class="fig t1 nomask" id="boxWrap" role="button" tabindex="0" aria-label="Подарочная коробка"><svg id="box" viewBox="0 0 360 440">${scene("box")}</svg></figure>
     <p class="say t2" id="say">${TEXT.say[0]}</p>
-    ${window.CALM || matchMedia("(prefers-reduced-motion: reduce)").matches ? `<button class="calmb" id="calmb">${window.CALM ? "с анимацией" : "без анимации"}</button>` : ""}
   </div>
   <div id="fx" aria-hidden="true"></div>
   <svg id="ithr" aria-hidden="true"><path id="ithrp" fill="none" stroke="#D7263D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3308,8 +3311,7 @@ function introHTML() {
 }
 
 const deck = $("#deck");
-deck.innerHTML = introHTML() + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(chapterHTML).join("") + ch10HTML() + finalHTML();
-if ($("#calmb")) $("#calmb").addEventListener("click", () => { try { localStorage.setItem("nit-calm", window.CALM ? "0" : "1"); } catch (e) {} location.replace(location.pathname); });
+deck.innerHTML = introHTML() + ([1, 2, 3, 4, 5, 6, 7, 8, 9].map(chapterHTML).join("") + ch10HTML() + finalHTML()).replace(/(<image\b[^>]*?\s)href="assets\//g, '$1data-h="assets/');
 const slides = $$(".slide", deck), N = slides.length; // 12
 // картинка не догрузилась (слабая сеть) — пробуем ещё, до 5 раз с нарастающей паузой
 deck.addEventListener("error", e => {
@@ -3318,6 +3320,25 @@ deck.addEventListener("error", e => {
   t.style.visibility = "hidden"; t.addEventListener("load", () => { t.style.visibility = ""; }, { once: true });   // без значка «битая картинка»
   setTimeout(() => t.setAttribute("href", h.split("?")[0] + "?r=" + n), 250 * n * n);
 }, true);
+/* ===== картинки по порядку: сначала коробка, потом главы одна за другой; сцена стартует, когда её картинки готовы ===== */
+const ready = slides.map((_, i) => i === 0), jobs = [];
+const grab = u => new Promise(res => {
+  let n = 0; const go = () => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(res); im.onerror = () => ++n > 5 ? res() : setTimeout(go, 300 * n * n); im.src = u + (n ? "?r=" + n : ""); }; go();
+});
+function want(i) {
+  if (!slides[i] || i < 1) return Promise.resolve();
+  return jobs[i] || (jobs[i] = (async () => {
+    const im = $$("image[data-h]", slides[i]);
+    await Promise.all([...new Set(im.map(e => e.dataset.h))].map(grab));
+    im.forEach(e => { e.setAttribute("href", e.dataset.h); e.removeAttribute("data-h"); });
+    await new Promise(r => setTimeout(r, 60)); ready[i] = true; update();
+  })());
+}
+(async () => {
+  const b = [...new Set($$("image", slides[0]).map(e => e.getAttribute("href")).filter(h => h && !h.startsWith("data:")))];
+  await Promise.race([Promise.all(b.map(grab)), new Promise(r => setTimeout(r, 8000))]);
+  for (let i = 1; i < N; i++) await want(i);
+})();
 // прогресс-нить: узелки по главам
 const prog = $("#prog");
 prog.innerHTML = `<i class="th"></i>` + Array.from({ length: 11 }, (_, i) => `<i class="k" style="top:${Math.min(98.6, (i + 1.3) / 11 * 100)}%"></i>`).join("");
@@ -3585,12 +3606,14 @@ function update() {
   raf = 0; const H = deck.clientHeight, y = deck.scrollTop;
   slides.forEach((s, i) => {
     const d = (y - i * H) / H, a = Math.abs(d);
-    s.classList.toggle("on", a < .5); s.classList.toggle("out", d > .02);
+    s.classList.toggle("on", a < .5 && ready[i]); s.classList.toggle("out", d > .02);
     const inn = s.firstElementChild;
     if (a < 1.02) { const k = Math.max(0, d); inn.style.transform = k ? `translate3d(0,${-k * 25}%,0)` : ""; inn.style.opacity = k ? 1 - k * .8 : ""; }
   });
   const idx = Math.round(y / H);
-  if (idx !== cur) { cur = idx; onEnter(idx); }
+  if (!ready[idx]) want(idx);
+  $("#ld").classList.toggle("show", !ready[idx]);
+  if (idx !== cur && ready[idx]) { cur = idx; onEnter(idx); }
   const p = Math.min(1, ((y / H) + (introDone ? .3 : 0)) / 11);
   thread.style.transform = `scaleY(${p})`;
   prog.classList.toggle("show", introDone); under();
