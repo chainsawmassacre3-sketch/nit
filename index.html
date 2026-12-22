@@ -2439,7 +2439,7 @@ window.ASSET = window.ASSET || (n => {
 });
 SCENE.ch9 = () => {
   /*@L*/const L = {
-    hill:         [ -29.6,  129.1,  419.1,  419.1],
+    hill:         [ -45.0,   86.0,  450.0,  450.0],
     siam_up:      [ -12.45,  29.37, 294.7,  294.7, "siam_guard_spear_up"],
     siam_dn:      [ -12.45,  29.37, 294.7,  294.7, "siam_guard_spear_down"],
     black_up:     [  72.3,   11.5,  310.5,  310.5, "black_guard_spear_up"],
@@ -2494,17 +2494,17 @@ SCENE.ch9 = () => {
   const foe = (n, cls, inner = "") => `<g class="k9-e ${cls}"><g class="k9-ew">${inner ? `<g class="${inner}">${img(n)}</g>` : img(n)}</g></g>`;
   const d2 = L.dog_2b, oik = [d2[0] + d2[2] * .3, d2[1] + d2[3] * .12];
   return `<g class="s9" style="--c9-shx:${P.shx}px">
+<g class="k9-back">${B.join("")}</g>
+${hero("black", "k9-hb")}
+${hero("siam", "k9-hs")}
+<g class="k9-sh-s">${img("shield_siam")}</g>
+<g class="k9-sh-b">${img("shield_black")}</g>
 <g class="k9-hill">${img("hill")}</g>
 <g class="k9-dust">${img("dust")}</g>
 ${foe("dog_1b", "k9-d1b")}${foe("dog_2b", "k9-d2b", "k9-oik")}
 ${foe("dog_1", "k9-d1")}${foe("dog_2", "k9-d2")}
 ${foe("mouse_2", "k9-m2")}${foe("mouse_4", "k9-m4")}${foe("mouse_1", "k9-m1")}${foe("mouse_3", "k9-m3")}${foe("mouse_5", "k9-m5")}
 <g class="k9-dust k9-df">${img("dust_f")}</g>
-<g class="k9-back">${B.join("")}</g>
-${hero("black", "k9-hb")}
-${hero("siam", "k9-hs")}
-<g class="k9-sh-s">${img("shield_siam")}</g>
-<g class="k9-sh-b">${img("shield_black")}</g>
 <g class="k9-front">${F.join("")}</g>
 <g class="k9-clash"><circle cx="${sx}" cy="${sy}" r="7" fill="#FFF6D8" opacity=".9"/><path d="${rays(sx, sy, 7, 9, 19)}"/></g>
 <g class="k9-mk k9-mk1"><path d="${marks(P.mk1, 1)}"/></g>
@@ -2562,8 +2562,7 @@ SCENE.ch10 = () => {
   const img = (n, par, extra) => { const [x, y, w, h] = L[n]; return im("ch10/" + n, x, y, w, h, par, extra); };
 
   /* шнур: сверху справа (продолжение главы 9) по её странице, под её лапкой петлёй через корешок к клубку, от клубка влево вниз */
-  const cordD = "M352 30C366 120 384 316 340 330C322 338 306 336 290 334C252 340 246 384 206 388C160 392 146 350 170 346C196 342 210 300 182 296C152 292 142 330 112 344C98 350 84 342 70 330",
-    tailD = "M30 342C8 338 -8 352 -8 384";
+  const cordD = "M352 30C366 120 384 316 340 330C322 338 306 336 290 334C252 340 246 384 206 388C160 392 146 350 170 346C196 342 210 300 182 296C152 292 142 330 112 344C98 350 84 342 70 330";
   /* клубок (Ø≈98) выкатывается из-под заголовка и идёт центром ровно по шнуру: кадры клубка и прорисовки нити считаются вместе */
   const roll = (() => {
     const mk = d => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); return p; };
@@ -2576,7 +2575,7 @@ SCENE.ch10 = () => {
     return `<style>@keyframes c10yarn{${a}}@keyframes c10draw{${b}}</style>`;
   })();
   const rope = (d, c) => `<g class="${c}"><path class="k10-sh" d="${d}"/><path class="thread" pathLength="1" d="${d}"/><path class="k10-tw" d="${d}"/><path class="k10-tl" d="${d}"/></g>`;
-  const cord = roll + `<g class="k10-cord">${rope(cordD, "k10-main")}${rope(tailD, "k10-tail")}</g>`;
+  const cord = roll + `<g class="k10-cord">${rope(cordD, "k10-main")}</g>`;
 
   /* «рисование» набросков: полоска-клип раскрывается сверху вниз */
   const sketch = n => { const [x, y, w, h] = L[n]; return `<g class="k10-sk k10-${n}"><clipPath id="k10c-${n}"><rect class="k10-cr" x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>${img(n, "xMidYMid meet", ` clip-path="url(#k10c-${n})"`)}</g>`; };
@@ -3408,12 +3407,12 @@ const FL = .15, FR = .87, FLOW = {
   2: { in: { x: FL, ov: 40, t: .05, d: .3 }, out: { x: FL, ov: 390, t: 1.45, d: 1.05 } },
   3: { out: { x: FR, ov: 34, t: 2.8, d: .45, w: 3.8 } },
   4: { in: { x: FR, via: [[353, 34], [347, 84]], ov: 3, t: .1, d: .65, w: 3.4 }, out: { x: FL, via: [[94, 386], [100, 418], [70, 438]], ov: 2, t: 6.25, d: .9, w: 3.4 } },
-  5: { out: { x: .6, from: [204, 409], via: [[214, 430]], t: 3.65, d: .4, w: 3.5 } },
+  5: {},   // нить кончается на клубке (решение заказчика)
   6: { in: { x: .6, via: [[218, 6], [228, 100], [210, 168]], ov: 0, t: .3, d: .75, w: 3.8 }, out: { x: FL, ov: 130, t: 2.4, d: .65, w: 3.8 } },
   7: { in: { x: FL, ov: 40, t: .5, d: .4, w: 3.6 }, out: { x: FR, ov: 34, t: 3.4, d: .4, w: 3.6 } },
   8: { sel: ".cs .c2", in: { x: FR, via: [[314, -40], [200, -44], [100, -36]], ov: 28, t: .02, d: .5, w: 2.9 }, out: { x: FL, via: [[150, 436], [60, 452]], ov: 6, t: 5.25, d: .6, w: 2.9 } },
   9: { sel: ".k9-front .thread", in: { x: FL, ov: 40, t: 1.45, d: .32 }, out: { x: FR, via: [[352, 350]], ov: 4, t: 3.3, d: .5 } },
-  10: { sel: ".k10-cord .thread", in: { x: FR, ov: 12, t: 1.74, d: .1 }, out: { x: FL, ov: 12, t: 4.25, d: .45 } },
+  10: { sel: ".k10-cord .thread", in: { x: FR, ov: 12, t: 1.74, d: .1 } },   // и здесь: дальше клубка не идёт
   11: { sel: ".kf-main .thread", in: { x: FL, ov: 40, t: .05, d: .3, w: 3.8 } }
 };
 function place(n) {   // размер и место сцены на экране по BOX
