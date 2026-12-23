@@ -3312,7 +3312,7 @@ const TEXT = {
     { t: "Дом", cap: "*Один адрес, один диван* и чемодан, который никуда не едет." },
     { t: "Наш мир", cap: "Чемодан стоял недолго: *четырнадцать стран,* и нить прошла через каждую.", margin: "Ничего не забыл? Проверь." },
     { t: "Мы против всех", cap: "Мы стали сильнее, и спина у нас прикрыта. Я здесь не чтобы вести за руку, а чтобы идти рядом, *в одном направлении. Вместе.*" },
-    { t: "Дальше вдвоём", cap: "Диссертацию защитили, впереди докторантура. Дальше чистая страница и целый клубок нити, и разматывать его предлагаю вдвоём. Я не знаю, какой будет эта глава, но хочу писать её с тобой. С такой, какая ты есть. *Держи карандаш.*" }
+    { t: "Дальше вдвоём", cap: "Диссертацию защитили, впереди докторантура. Дальше чистая страница и целый клубок нити, а разматывать его приглашаю *вместе.* Я не знаю, какой будет эта глава, но хочу писать её с тобой. С такой, какая ты есть. *Держи карандаш.*" }
   ]
 };
 
@@ -3343,7 +3343,7 @@ const fig = (inner, vb = "0 0 360 440", cls = "") => `<figure class="fig t1 ${cl
 const DECO = [null, "right:6%;top:25%", "left:8%;top:26%", "right:7%;top:27%", "left:9%;top:26%", "right:6%;top:26%", "right:8%;top:25%", "left:9%;top:26%", "right:6%;top:26%", "right:7%;top:26%"];
 const deco = n => DECO[n] ? `<i class="deco star t1" style="${DECO[n]}"></i>` : "";
 
-const capHTML = t => `<div class="tx capw t2"><p class="cap"><span>${t.replace(/(^|[\s«*])([А-Яа-яЁё]{1,2}) (?=\S)/g, "$1$2\u00a0").replace(/ —/g, "\u00a0—").replace(/\*(.+?)\*/, '<b class="key">$1</b>')}</span></p></div>`;
+const capHTML = t => `<div class="tx capw t2"><p class="cap"><span>${t.replace(/(^|[\s«*])([А-Яа-яЁё]{1,2}) (?=\S)/g, "$1$2\u00a0").replace(/ —/g, "\u00a0—").replace(/\*(.+?)\*/g, '<b class="key">$1</b>')}</span></p></div>`;
 
 /* сцена 10 шире холста 360×440 — ужимаем в холст; размер на экране задаёт BOX */
 /* BOX: главное в сцене [x0, y0, x1, y1] (единицы холста). Сцена растёт, пока эта рамка влезает от красного поля до правого края экрана
@@ -3461,7 +3461,7 @@ function capFit() {
     const w = $(".capw", s); if (!w) return; const c = w.firstElementChild, f = $(".fig", s), Z = s.firstElementChild.clientHeight - f.offsetTop - f.offsetHeight; if (Z <= 0) return;
     const note = $(".margin-note", s), low = note ? note.offsetHeight + 8 : n <= 2 || n === 10 ? hint.offsetHeight + 8 : 4, room = Z - 4 - low, sp = c.firstElementChild;
     const rows = () => { const t = []; for (const q of sp.getClientRects()) if (!t.some(v => Math.abs(v[0] - q.top) < 8)) t.push([q.top, q.bottom, q.left]); return t; };
-    let px = 18, k, ph; for (;; px -= .5) { c.style.fontSize = px + "px"; c.style.lineHeight = "40px"; k = rows().length; ph = Math.min(px * 1.9, room / k); const kb = $(".key", c), wide = kb && kb.getBoundingClientRect().right > c.getBoundingClientRect().right + 1; if (ph >= px * 1.5 && !wide || px <= 13) break; }   // сначала плотнее строки, потом мельче шрифт
+    let px = 18, k, ph; for (;; px -= .5) { c.style.fontSize = px + "px"; c.style.lineHeight = "40px"; k = rows().length; ph = Math.min(px * 1.9, room / k); const wide = $$(".key", c).some(q => q.getBoundingClientRect().right > c.getBoundingClientRect().right + 1); if (ph >= px * 1.5 && !wide || px <= 13) break; }   // сначала плотнее строки, потом мельче шрифт
     c.style.lineHeight = ph.toFixed(2) + "px"; const hz = ph * k; w.style.marginTop = Math.max(4, Math.min((Z - hz) / 2, Z - low - hz)).toFixed(1) + "px";
     const b = c.getBoundingClientRect(), y0 = w.offsetTop + c.offsetTop, edge = parseFloat(getComputedStyle(s, "::after").left) + 4;
     s._ln = rows().filter(v => v[2] - s.getBoundingClientRect().left < edge).map(v => [y0 + v[0] - b.top + 3, y0 + v[1] - b.top - 3]);
