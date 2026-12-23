@@ -3286,6 +3286,46 @@ else setTimeout(auto, 0);
 
 </script>
 <script>
+/* Пуши в Telegram — тот же Cloudflare Worker, что у приглашения (../../worker/worker.js). Токен и chat id хранятся в нём, здесь только адрес.
+   События: open — открыла; screen — дошла до экрана (без звука, один раз на экран) + сколько пробыла на прошлом; pick — коробка, карандаш, «сначала»;
+   leave — ушла: сколько экранов и где задержалась дольше всего. Не шлёт: ?me=1 (запоминается на телефоне, ?me=0 — вернуть),
+   проверочные адреса ?s= и ?still, автоматический браузер. */
+(function () {
+  var URL_ = "https://bold-sound-bf69.chainsawmassacre3.workers.dev", NAME = "Красная нить", ALL = 12, DWELL = 700;
+  var q = new URLSearchParams(location.search), off = false;
+  try { if (q.get("me") === "0") localStorage.removeItem("notrack"); else if (q.has("me")) localStorage.setItem("notrack", "1"); off = localStorage.getItem("notrack") === "1"; } catch (e) {}
+  if (q.has("s") || q.has("still") || navigator.webdriver || !/^https:$/.test(location.protocol)) off = true;
+  var sid = Math.random().toString(36).slice(2, 7), T0 = Date.now(), seen = {}, count = 0, names = [], spent = [], cur = -1, from = 0, timer = 0, left = "";
+
+  function send(event, value) {
+    if (off) return;
+    var body = JSON.stringify({ event: event, value: value, sid: sid, sec: Math.round((Date.now() - T0) / 1000) });
+    try { if (event === "leave" && navigator.sendBeacon && navigator.sendBeacon(URL_, new Blob([body], { type: "text/plain" }))) return; } catch (e) {}
+    try { fetch(URL_, { method: "POST", body: body, keepalive: true, mode: "no-cors", headers: { "Content-Type": "text/plain" } }).catch(function () {}); } catch (e) {}
+  }
+  function dur(ms) { var s = Math.round(ms / 1000); return s < 60 ? s + " с" : Math.floor(s / 60) + " мин " + s % 60 + " с"; }
+  function stop() { if (cur >= 0 && from) { spent[cur] = (spent[cur] || 0) + Date.now() - from; from = 0; } }   // время считается, только пока страница на виду
+  function screen(i, name) {
+    if (i === cur) return; var was = cur; stop(); names[i] = name; cur = i; from = document.hidden ? 0 : Date.now();
+    clearTimeout(timer);
+    timer = setTimeout(function () {   // пролистнула мимо — не считается
+      if (seen[i]) return; seen[i] = 1; count++;
+      if (i > 0) send("screen", (i + 1) + "/" + ALL + " «" + name + "»" + (was >= 0 ? ", на «" + names[was] + "» — " + dur(spent[was] || 0) : ""));
+    }, DWELL);
+  }
+  function leave() {
+    stop(); var key = count + ""; if (left === key) return; left = key;   // свернула и вернулась — повторно только если посмотрела новое
+    var top = -1; spent.forEach(function (v, i) { if (top < 0 || v > spent[top]) top = i; });
+    send("leave", count + "/" + ALL + (top >= 0 ? ", дольше всего — «" + names[top] + "», " + dur(spent[top]) : ""));
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) leave(); else if (cur >= 0 && !from) from = Date.now(); });
+  addEventListener("pagehide", leave);
+  send("open", NAME);
+  window.STAT = { screen: screen, pick: function (t) { send("pick", t); } };
+})();
+
+</script>
+<script>
 /* «Красная нить» v2 — оболочка: слайды, рваные плашки, скролл-снап, интро-коробка (7 тапов), ch10, финал.
    Сцены — SCENE.cover/box/ch1..ch10/final (см. CONTRACT.md). Всё внутри IIFE. */
 (function () {
@@ -3639,6 +3679,7 @@ async function rollBall(ballE) {
   prog.classList.add("show"); await g.finished.catch(() => {});
 }
 function finishIntro(scroll) {
+  if (!introDone) STAT.pick("коробка открыта");
   introDone = true; intro.classList.add("done"); busy = false; clearTimeout(idleT);
   deck.classList.remove("lock"); update();
   if (scroll) setTimeout(() => deck.scrollTo({ top: deck.clientHeight, behavior: RM ? "auto" : "smooth" }), RM ? 0 : 250);
@@ -3702,7 +3743,7 @@ boxWrap.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === "
 deck.classList.add("lock"); idleTip();
 
 $("#reread").addEventListener("click", e => {
-  e.preventDefault(); if (!introDone) return;
+  e.preventDefault(); if (!introDone) return; STAT.pick("перечитывает с начала");
   setOpenedEmpty(); deck.scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
 });
 
@@ -3720,7 +3761,7 @@ function update() {
   const idx = Math.round(y / H);
   if (!ready[idx]) want(idx);
   $("#ld").classList.toggle("show", !ready[idx]);
-  if (idx !== cur && ready[idx]) { cur = idx; onEnter(idx); }
+  if (idx !== cur && ready[idx]) { cur = idx; onEnter(idx); STAT.screen(idx, idx === 0 ? "Коробка" : idx === 11 ? "Финал" : TEXT.ch[idx].t); }
   const p = Math.min(1, ((y / H) + (introDone ? .3 : 0)) / 11);
   thread.style.transform = `scaleY(${p})`;
   prog.classList.toggle("show", introDone); under();
@@ -3776,7 +3817,7 @@ function onEnter(i) {
     const f = e.target.closest && e.target.closest(".fig"); if (!f) return;
     const has = $(".pencil,.tap10,.penA,.penB", f);
     if (has && !e.target.closest(".pencil,.tap10,.penA,.penB")) return;
-    used = true; s.classList.add("took"); s.classList.remove("nudge"); buzz("ok");
+    used = true; STAT.pick("взяла карандаш"); s.classList.add("took"); s.classList.remove("nudge"); buzz("ok");
     setTimeout(unlock, RM ? 0 : 4900); // дать карандашу долететь и ей — дорисовать дом и семью
   });
   /* пока карандаш не взят, финала в ленте просто нет — пролистнуть некуда */
