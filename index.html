@@ -189,10 +189,10 @@ i{font-style:normal;display:block}
 .hint.show{opacity:1}
 .hint svg{width:16px;height:19px;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(calc(var(--u)*-6))}}
-.snd{position:absolute;z-index:60;top:calc(var(--u)*8 + env(safe-area-inset-top));right:calc(var(--u)*8);width:calc(var(--u)*30);height:calc(var(--u)*30);padding:calc(var(--u)*5);border-radius:50%;
-  border:1px solid rgba(90,70,50,.3);background:linear-gradient(rgba(251,244,228,.92),rgba(251,244,228,.92));cursor:pointer;opacity:.85}
-.snd svg{display:block;width:100%;height:100%}
-.snd .w{display:none}.snd.on .w{display:block}.snd.on .x{display:none}
+/* невидимый системный переключатель на всю сцену с коробкой */
+#hap{position:absolute;inset:0;z-index:4;opacity:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hap input{position:absolute;left:50%;top:50%;margin:0;pointer-events:none}
+.intro.done #hap{display:none}
 .pinlbl{position:absolute;z-index:8;transform:translate(-50%,-100%);font:700 calc(var(--u)*17)/1 "Caveat",cursive;background:#FFFBF1;padding:calc(var(--u)*5) calc(var(--u)*10);border-radius:3px;box-shadow:0 1px 3px rgba(80,55,30,.35);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;color:#2a150b}
 
 /* ---- появление ярусами 0/150/300 мс ---- */
@@ -1212,7 +1212,6 @@ if (CALM) { document.getElementById("calm").media = "all"; document.getElementBy
   <i id="ld" aria-hidden="true"></i>
   <div class="prog" id="prog"></div>
   <div class="hint" id="hint"><i>листай вверх</i><svg viewBox="0 0 34 40" fill="none" stroke="#5a4636" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 36V6M6 16L17 5l11 11"/></svg></div>
-  <button class="snd" id="snd" aria-label="Звук" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 </main>
 <script>
 var SCENE=window.SCENE||{};
@@ -3223,6 +3222,7 @@ const TEXT = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const Q = new URLSearchParams(location.search);
 const STILL = Q.has("still");
+const HAP = "switch" in HTMLInputElement.prototype;   // Safari на iPhone: тап пальцем по <input switch> даёт тактильный щелчок; из скрипта (iOS 26.5+) его не вызвать
 const RM = !!window.CALM || STILL;   // без анимации — только для проверки, по адресу с ?calm
 if (Q.has("w")) { const st = document.createElement("style"); st.textContent = `.stage{max-width:${+Q.get("w")}px!important}`; document.head.appendChild(st); }
 if (STILL) { const st = document.createElement("style"); st.textContent = ".on *,.on,.took *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.eyes,.tail,.hint svg{animation:none!important}.slide.on .tx .ln{animation-delay:0s!important}"; document.head.appendChild(st); }
@@ -3288,7 +3288,7 @@ function introHTML() {
   const t = TEXT.title;
   return `<section class="slide intro c0 box0" data-i="0"><div class="in">
     <div class="hdr t0">${plaque(`<h1>${t}</h1>${UL}`, { seed: 5, rot: -.5, tape: tape("r", 60, -2), spk: SPK })}${chip(TEXT.subtitle, 31)}</div>
-    <figure class="fig t1 nomask" id="boxWrap" role="button" tabindex="0" aria-label="Подарочная коробка"><svg id="box" viewBox="0 0 360 440">${scene("box")}</svg></figure>
+    <figure class="fig t1 nomask" id="boxWrap" role="button" tabindex="0" aria-label="Подарочная коробка"><svg id="box" viewBox="0 0 360 440">${scene("box")}</svg>${HAP ? `<label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : ""}</figure>
     <p class="say t2" id="say">${TEXT.say[0]}</p>
   </div>
   <div id="fx" aria-hidden="true"></div>
@@ -3441,33 +3441,7 @@ const flowSafe = n => { try { flow(n); } catch (e) { console.error("flow", n, e)
 Object.keys(FLOW).forEach(n => flowSafe(+n));
 if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => flowSafe(+e.target.closest(".slide").dataset.i))); Object.keys(FLOW).forEach(n => ro.observe($(".fig", slides[n]))); }
 
-/* ===== звук (по умолчанию выключен), вибрация ===== */
-let AC = null, soundOn = false;
-function noise(dur, f0, f1, vol, type = "lowpass") {
-  if (!soundOn) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const n = AC.sampleRate * dur, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const src = AC.createBufferSource(); src.buffer = buf;
-    const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f0, AC.currentTime); fl.frequency.exponentialRampToValueAtTime(f1, AC.currentTime + dur);
-    const g = AC.createGain(); g.gain.value = vol; src.connect(fl); fl.connect(g); g.connect(AC.destination); src.start();
-  } catch (e) {}
-}
-const sndTap = () => noise(.12, 900, 200, .5), sndPaper = () => noise(.45, 3000, 900, .25, "highpass");
-/* фанфары: пара «медных» голосов */
-function sndFan(big) {
-  if (!soundOn) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime + .12;
-    (big ? [[392, 0, .13], [392, .15, .13], [392, .3, .13], [523, .45, .5], [659, .45, .5], [784, .98, .7], [523, .98, .7]] : [[392, 0, .12], [523, .14, .12], [659, .28, .4]]).forEach(([f, t, d]) => {
-      const o = AC.createOscillator(), l = AC.createBiquadFilter(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = f; l.type = "lowpass"; l.frequency.setValueAtTime(500, t0 + t); l.frequency.linearRampToValueAtTime(2600, t0 + t + .06);
-      g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(.09, t0 + t + .03); g.gain.setValueAtTime(.08, t0 + t + d * .7); g.gain.linearRampToValueAtTime(0, t0 + t + d); o.connect(l); l.connect(g); g.connect(AC.destination); o.start(t0 + t); o.stop(t0 + t + d + .05);
-    });
-  } catch (e) {}
-}
-const snd = $("#snd");
-snd.addEventListener("click", () => { soundOn = !soundOn; snd.classList.toggle("on", soundOn); snd.setAttribute("aria-pressed", soundOn); if (soundOn) sndTap(); });
+/* ===== вибрация: Android — navigator.vibrate; iPhone — системный переключатель поверх коробки (см. #hap) ===== */
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 /* ===== интро: коробка, 7 тапов ===== */
@@ -3485,7 +3459,7 @@ function prep() { // для SVG-слоёв: преобразования вок�
 }
 /* хореография коробки — BOXANIM (scenes/box_anim.js, 9 тапов); старая логика ниже — запасной путь, если BOXANIM нет */
 const BA = window.BOXANIM && SC.box ? window.BOXANIM : null, TAPS = BA ? BA.TAPS : 7;
-if (BA) { BA.reset(box); box.addEventListener("box:done", () => { sndPaper(); prog.classList.add("show"); finishIntro(true); }); } else prep();
+if (BA) { BA.reset(box); box.addEventListener("box:done", () => { prog.classList.add("show"); finishIntro(true); }); } else prep();
 const hasLayer = !!el(".lid");
 function setSay(t) { if (RM) { say.textContent = t; return; } say.style.opacity = 0; setTimeout(() => { say.textContent = t; say.style.opacity = 1; }, 120); }
 function idleTip() { clearTimeout(idleT); if (!introDone && taps < TAPS) idleT = setTimeout(() => { say.textContent = TEXT.idle; say.classList.add("blink"); }, 10000); }
@@ -3493,7 +3467,7 @@ const ghost = (e, s) => e && (e.style.opacity = s);
 function tap() {
   if (BA) return tapBA();
   const now = performance.now(); if (busy || taps >= 7 || now - lastTap < 250) return; lastTap = now; taps++;
-  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); sndTap(); idleTip();
+  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); idleTip();
   const lid = el(".lid") || box, tag = el(".tag"), sparks = $$(".sparks > *", box), glow = el(".glow");
   const wrap = boxWrap.firstElementChild;
   if (taps === 1) { // щель приоткрывается + «Ещё…»
@@ -3524,8 +3498,8 @@ function tap() {
 
 function tapBA() { // 1–4 реакции, 5 щель, 6 дрожь, 7 крышка улетает + клубок, 8 котята выглядывают, 9 выпрыгивают → box:done
   const now = performance.now(); if (busy || taps >= TAPS || now - lastTap < 250) return; lastTap = now; taps++;
-  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); sndTap(); idleTip();
-  BA.react(taps, box); if (window.BOXFX) BOXFX.go(taps, $("#fx"), RM); if (taps % 2 === 0 || taps >= 7) sndFan(taps >= 7);
+  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); idleTip();
+  BA.react(taps, box); if (window.BOXFX) BOXFX.go(taps, $("#fx"), RM);
   if (taps < TAPS) setSay(TEXT.say[Math.min(taps, TEXT.say.length - 1)]); else { busy = true; boxWrap.classList.add("open"); say.style.opacity = 0; }
 }
 
@@ -3542,7 +3516,7 @@ async function openBox(instant) {
     if (kS) { kS.style.visibility = "visible"; anim(kS, [{ transform: "translate(-30px,60px) scale(.5)", opacity: 0 }, { transform: "translate(-30px,-60px) scale(1.05)", opacity: 1, offset: .55 }, { transform: "translate(0,0) scale(1)", opacity: 1 }], { duration: 800, easing: "cubic-bezier(.3,.9,.4,1)" }); }
     await wait(260);
     if (kB) { kB.style.visibility = "visible"; anim(kB, [{ transform: "translate(30px,60px) scale(.5)", opacity: 0 }, { transform: "translate(30px,-70px) scale(1.05)", opacity: 1, offset: .55 }, { transform: "translate(0,0) scale(1)", opacity: 1 }], { duration: 800, easing: "cubic-bezier(.3,.9,.4,1)" }); }
-    sndPaper(); await wait(1100);
+    await wait(1100);
   } else await rollBall(ballE);
   finishIntro(true);
 }
@@ -3577,7 +3551,8 @@ function setOpenedEmpty() {
   [lid, ballE, tag, kS, kB].forEach(e => e && (e.style.visibility = "hidden")); if (glow) glow.style.opacity = .8;
   box.classList.add("opened"); say.style.opacity = 0; ithr.style.opacity = 0;
 }
-boxWrap.addEventListener("pointerdown", e => { e.preventDefault(); if (!introDone) tap(); });
+if (HAP) $("#hap input").addEventListener("change", () => { if (!introDone) tap(); });   // щелчок и реакция коробки — в один момент
+else boxWrap.addEventListener("pointerdown", e => { e.preventDefault(); if (!introDone) tap(); });
 boxWrap.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !introDone) { e.preventDefault(); tap(); } });
 deck.classList.add("lock"); idleTip();
 
@@ -3634,7 +3609,6 @@ function onEnter(i) {
     s.classList.remove("s1", "s2", "s3", "s4", "took");
     [[1, 300], [2, 1500], [3, 3000], [4, 4500]].forEach(([k, ms]) => { if (RM) s.classList.add("s" + k); else t10.push(setTimeout(() => s.classList.add("s" + k), ms)); });
   }
-  if (i >= 1) sndPaper();
 }
 
 /* ===== ch8: подписи по тапу на .pin[data-n] (необязательно) ===== */
@@ -3645,7 +3619,7 @@ function onEnter(i) {
     if (!lb) { lb = document.createElement("div"); lb.className = "pinlbl"; inn.appendChild(lb); }
     const r = p.getBoundingClientRect(), b = inn.getBoundingClientRect();
     lb.textContent = p.dataset.n; lb.style.left = (r.left - b.left + r.width / 2) + "px"; lb.style.top = (r.top - b.top) + "px"; lb.style.opacity = 1;
-    buzz(10); sndTap(); clearTimeout(tm); tm = setTimeout(() => lb.style.opacity = 0, 1800);
+    buzz(10); clearTimeout(tm); tm = setTimeout(() => lb.style.opacity = 0, 1800);
   });
 })();
 
@@ -3657,7 +3631,7 @@ function onEnter(i) {
     const f = e.target.closest && e.target.closest(".fig"); if (!f) return;
     const has = $(".pencil,.tap10,.penA,.penB", f);
     if (has && !e.target.closest(".pencil,.tap10,.penA,.penB")) return;
-    used = true; s.classList.add("took"); s.classList.remove("nudge"); buzz(20); sndPaper();
+    used = true; s.classList.add("took"); s.classList.remove("nudge"); buzz(20);
     setTimeout(unlock, RM ? 0 : 4900); // дать карандашу долететь и ей — дорисовать дом и семью
   });
   /* пока карандаш не взят, финала в ленте просто нет — пролистнуть некуда */
