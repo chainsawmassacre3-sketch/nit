@@ -192,8 +192,8 @@ i{font-style:normal;display:block}
 /* невидимый системный переключатель на всю сцену с коробкой */
 #hap{position:absolute;inset:0;z-index:4;opacity:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hap input{position:absolute;left:50%;top:50%;margin:0;pointer-events:none}
-.intro:not(.done) #boxWrap,#hap.pet{touch-action:none}
-#hap.pet input{-webkit-appearance:none;appearance:none;left:0;top:0;width:100%;height:100%;padding:0;border:0;opacity:0;pointer-events:auto}
+.intro:not(.done) #boxWrap,#hap{touch-action:none}
+#boxWrap.pet #hap input{-webkit-appearance:none;appearance:none;left:0;top:0;width:100%;height:100%;padding:0;border:0;opacity:0;pointer-events:auto}
 #box.purr .peekSlot image{animation:purr .09s linear infinite alternate}
 @keyframes purr{from{translate:-.5px 0}to{translate:.5px 1px}}
 .peth{position:absolute;margin:-8px;pointer-events:none;animation:peth 1.1s ease-out both}.peth svg{display:block;width:100%;height:100%}
@@ -246,6 +246,16 @@ i{font-style:normal;display:block}
 #ld{position:absolute;left:50%;top:44%;width:38px;height:38px;margin:-19px;border-radius:50%;border:4px dotted #D7263D;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
 #ld.show{opacity:1;transition-delay:.35s;animation:ldr 2.4s linear infinite}
 @keyframes ldr{to{transform:rotate(360deg)}}
+
+/* подсказка жеста: полупрозрачный «палец» показывает движение */
+#gh{position:absolute;z-index:5;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:2.5px solid #D7263D;background:rgba(255,250,240,.6);opacity:0;pointer-events:none}
+#boxWrap.pet:not(.held):not(.open) #gh{animation:ghL 1.9s ease-in-out .9s infinite}
+#boxWrap.pet:not(.held):not(.open)[data-g=bow] #gh{top:36%;animation-name:ghB}
+#boxWrap.pet:not(.held):not(.open)[data-g=lid] #gh{top:46%;animation-name:ghU}
+#boxWrap.pet:not(.held):not(.open)[data-g=pet] #gh{top:44%}
+@keyframes ghL{0%,100%{opacity:0;transform:none}12%,88%{opacity:.9}30%{transform:translateX(-62px)}65%{transform:translateX(62px)}}
+@keyframes ghB{0%{opacity:0;transform:none}15%{opacity:.9;transform:none}70%{opacity:.9;transform:translate(84px,30px)}90%,100%{opacity:0;transform:translate(90px,32px)}}
+@keyframes ghU{0%{opacity:0;transform:none}15%{opacity:.9;transform:none}70%{opacity:.9;transform:translateY(-105px)}90%,100%{opacity:0;transform:translateY(-112px)}}
 
 /* box.css — интро-коробка (SCENE.box + BOXANIM). Только transform/opacity. */
 .bxs .bxM,.bxs .bxB,.bxs .lidM,.bxs .bowM,.bxs .bowW,.bxs .tagM,.bxs .glowM,.bxs .glowF,.bxs .pawM,.bxs .peekSM,.bxs .peekBM,
@@ -3285,7 +3295,7 @@ else setTimeout(auto, 0);
 const TEXT = {
   title: "Про нас",
   subtitle: "с самого детского сада",
-  pet: "Погладь их",
+  gest: { bow: "Потяни за бантик", shake: "Потряси коробку", lid: "Сними крышку вверх", pet: "Погладь их" },
   say: ["Тут кое-что для тебя. Постучи", "Ещё…", "Кажется, там что-то есть", "Почти!", "Тсс…", "Ещё чуть-чуть…", "Давай!", "Ой!", "Там кто-то есть…"],
   idle: "Постучи по коробке",
   hint: "листай вверх",
@@ -3375,7 +3385,7 @@ function introHTML() {
   const t = TEXT.title;
   return `<section class="slide intro c0 box0" data-i="0"><div class="in">
     <div class="hdr t0">${plaque(`<h1>${t}</h1>${UL}`, { seed: 5, rot: -.5, tape: tape("r", 60, -2), spk: SPK })}${chip(TEXT.subtitle, 31)}</div>
-    <figure class="fig t1 nomask" id="boxWrap" role="button" tabindex="0" aria-label="Подарочная коробка"><svg id="box" viewBox="0 0 360 440">${scene("box")}</svg>${HAP ? `<label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : ""}</figure>
+    <figure class="fig t1 nomask" id="boxWrap" role="button" tabindex="0" aria-label="Подарочная коробка"><svg id="box" viewBox="0 0 360 440">${scene("box")}</svg>${HAP ? `<label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : ""}<i id="gh" aria-hidden="true"></i></figure>
     <p class="say t2" id="say">${TEXT.say[0]}</p>
   </div>
   <div id="fx" aria-hidden="true"></div>
@@ -3549,7 +3559,7 @@ const BA = window.BOXANIM && SC.box ? window.BOXANIM : null, TAPS = BA ? BA.TAPS
 if (BA) { BA.reset(box); box.addEventListener("box:done", () => { prog.classList.add("show"); finishIntro(true); }); } else prep();
 const hasLayer = !!el(".lid");
 function setSay(t) { if (RM) { say.textContent = t; return; } say.style.opacity = 0; setTimeout(() => { say.textContent = t; say.style.opacity = 1; }, 120); }
-function idleTip() { clearTimeout(idleT); if (!introDone && taps < TAPS) idleT = setTimeout(() => { say.textContent = TEXT.idle; say.classList.add("blink"); }, 10000); }
+function idleTip() { clearTimeout(idleT); if (!introDone && taps < TAPS) idleT = setTimeout(() => { say.textContent = GEST[taps] ? TEXT.gest[GEST[taps]] : TEXT.idle; say.classList.add("blink"); }, 10000); }
 const ghost = (e, s) => e && (e.style.opacity = s);
 function tap(petted) {
   if (BA) return tapBA(petted);
@@ -3587,7 +3597,8 @@ function tapBA(petted) { // 1–4 реакции, 5 щель, 6 дрожь, 7 к
   const now = performance.now(); if (busy || taps >= TAPS || now - lastTap < 250) return; lastTap = now; taps++;
   say.classList.remove("blink"); if (!(petted && HAP)) HAPTIC.play(taps, HAP); idleTip();
   BA.react(taps, box); if (window.BOXFX) BOXFX.go(taps, $("#fx"), RM);
-  if (taps === TAPS - 1) setTimeout(() => { if (taps === TAPS - 1) { setSay(TEXT.pet); $("#hap") && $("#hap").classList.add("pet"); } }, 1300);
+  const at = taps, ge = GEST[at]; boxWrap.classList.remove("pet"); boxWrap.dataset.g = ge || "";
+  if (ge) setTimeout(() => { if (taps === at) boxWrap.classList.add("pet"); }, 450), setTimeout(() => { if (taps === at) setSay(TEXT.gest[ge]); }, 1300);
   if (taps < TAPS) setSay(TEXT.say[Math.min(taps, TEXT.say.length - 1)]); else { busy = true; boxWrap.classList.add("open"); say.style.opacity = 0; }
 }
 
@@ -3639,9 +3650,11 @@ function setOpenedEmpty() {
   [lid, ballE, tag, kS, kB].forEach(e => e && (e.style.visibility = "hidden")); if (glow) glow.style.opacity = .8;
   box.classList.add("opened"); say.style.opacity = 0; ithr.style.opacity = 0;
 }
-/* котята выглянули (8-й тап) — их можно погладить: мурчат под пальцем, летят сердечки, нагладили — выпрыгивают. Простой тап тоже работает */
-const petting = () => !introDone && taps === TAPS - 1 || jumpT && performance.now() - jumpT < 1300;
-let petted = 0, petT = 0, jumpT = 0, noTap = 0, heartT = 0;
+/* Жесты: на iOS 26.5+ серия щелчков возможна только под движущимся пальцем, поэтому часть шагов — движение, а не тап:
+   3-й — потянуть за бантик (редкое потрескивание), 6-й — потрясти (дребезг), 7-й — снять крышку вверх (нарастает и обрывается),
+   9-й — погладить котят (мурчание, прыжок). Простой тап на любом шаге тоже работает. Ключ — сколько тапов уже сделано. */
+const GEST = { 2: "bow", 5: "shake", 6: "lid", 8: "pet" };
+let g = null, petted = 0, petT = 0, jumpT = 0, noTap = 0, heartT = 0;
 function petHeart(x, y) {
   const now = performance.now(); if (now - heartT < 130) return; heartT = now;
   const f = $("#fx"), b = f.getBoundingClientRect(), e = document.createElement("i"), c = ["#D7263D", "#F08CA0", "#E8892B"][heartT % 3 | 0], z = 14 + Math.random() * 12;
@@ -3649,20 +3662,42 @@ function petHeart(x, y) {
   e.innerHTML = `<svg viewBox="0 0 24 22"><path fill="${c}" d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21Z"/></svg>`;
   f.appendChild(e); setTimeout(() => e.remove(), 1100);
 }
+function follow3(kind, dx, dy, k) {   // предмет тянется за пальцем; kind = "" — вернуть на место
+  const back = "transform .28s cubic-bezier(.3,1.5,.5,1), translate .28s cubic-bezier(.3,1.5,.5,1), rotate .28s", bow = el(".bow"), lid = el(".lid"), all = el(".bxM"), c = (v, m) => Math.max(-m, Math.min(m, v));
+  [bow, lid, all].forEach(e => { if (e) e.style.transition = kind ? "none" : back; });
+  if (!kind) { bow.style.transform = lid.style.transform = ""; all.style.translate = all.style.rotate = ""; return; }
+  if (kind === "bow") { const q = Math.min(1, Math.hypot(dx, dy) / 110); bow.style.transformBox = "fill-box"; bow.style.transformOrigin = "50% 60%"; bow.style.transform = `translate(${c(dx * .06, 6)}px,${c(dy * .06, 6)}px) rotate(${c(dx * .06, 7)}deg) scale(${1 + q * .2},${1 + q * .12})`; }
+  if (kind === "shake") { all.style.translate = c(dx * .3, 24) + "px 0"; all.style.rotate = c(dx * .06, 5) + "deg"; }
+  if (kind === "lid") { lid.style.transform = `translate(${c(dx * .12, 12)}px,${Math.max(-95, Math.min(0, dy * .75))}px)`; }
+}
 HAPTIC.stroke(HAP ? $("#hap") : boxWrap, HAP ? $("#hap input") : null, {
-  active: () => taps === TAPS - 1 && !busy,
+  active: () => !introDone && !busy && !!GEST[taps],
   move(x, y, dl) {
-    if (!petting()) return 0;
-    if (jumpT) return HAP ? 34 : 0;   // прыгнули — пока палец едет, частая длинная волна
-    const now = performance.now(); if (now - petT < 120) petted += now - petT; petT = now;
-    box.classList.add("purr"); petHeart(x, y); clearTimeout(idleT);
-    if (petted > 1300) { box.classList.remove("purr"); jumpT = now; lastTap = 0; tap(true); return HAP ? 34 : 0; }
-    return 95 - 45 * petted / 1300;   // мурчание густеет
+    const now = performance.now();
+    if (jumpT) return HAP && now - jumpT < 1300 ? 34 : 0;   // прыгнули — пока палец едет, частая длинная волна
+    if (!g) g = { kind: GEST[taps], x, y, way: 0, ms: 0, t: now, done: false };
+    if (g.done) return 0;
+    if (now - g.t < 120) g.ms += now - g.t; g.t = now; g.way += dl; clearTimeout(idleT); boxWrap.classList.add("held");
+    const k = box.clientWidth / 360 || 1, dx = (x - g.x) / k, dy = (y - g.y) / k, d = Math.hypot(dx, dy);
+    const win = () => { g.done = true; follow3(""); lastTap = 0; tap(true); return HAP ? 34 : 0; };
+    if (g.kind === "pet") {
+      petted = g.ms; box.classList.add("purr"); petHeart(x, y);
+      if (petted > 1300) { box.classList.remove("purr"); jumpT = now; return win(); }
+      return 95 - 45 * petted / 1300;   // мурчание густеет
+    }
+    follow3(g.kind, dx, dy);
+    if (g.kind === "bow") return d > 85 && g.ms > 550 || g.way > 420 ? win() : 120;
+    if (g.kind === "shake") return g.way > 520 && g.ms > 800 ? win() : 42;
+    return -dy > 105 && g.ms > 350 ? win() : 130 - 96 * Math.max(0, Math.min(1, -dy / 105));   // крышка: чем выше, тем чаще
   },
-  end(moved, cancel) { box.classList.remove("purr"); if (moved) noTap = performance.now(); else if (!HAP && !cancel && taps === TAPS - 1) tap(); }
+  end(moved, cancel) {
+    box.classList.remove("purr"); boxWrap.classList.remove("held");
+    if (g && !g.done) { follow3(""); idleTip(); } g = null;
+    if (moved) noTap = performance.now(); else if (!HAP && !cancel && GEST[taps]) tap();
+  }
 });
-if (HAP) $("#hap input").addEventListener("change", () => { if (!introDone && performance.now() - noTap > 450 && !jumpT) tap(); });   // щелчок и реакция коробки — в один момент
-else boxWrap.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && taps === TAPS - 1) return; e.preventDefault(); if (!introDone) tap(); });
+if (HAP) $("#hap input").addEventListener("change", () => { if (!introDone && performance.now() - noTap > 120 && !jumpT) tap(); });   // щелчок и реакция коробки — в один момент
+else boxWrap.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && GEST[taps]) return; e.preventDefault(); if (!introDone) tap(); });
 boxWrap.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !introDone) { e.preventDefault(); tap(); } });
 deck.classList.add("lock"); idleTip();
 
