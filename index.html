@@ -192,6 +192,12 @@ i{font-style:normal;display:block}
 /* невидимый системный переключатель на всю сцену с коробкой */
 #hap{position:absolute;inset:0;z-index:4;opacity:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hap input{position:absolute;left:50%;top:50%;margin:0;pointer-events:none}
+.intro:not(.done) #boxWrap,#hap.pet{touch-action:none}
+#hap.pet input{-webkit-appearance:none;appearance:none;left:0;top:0;width:100%;height:100%;padding:0;border:0;opacity:0;pointer-events:auto}
+#box.purr .peekSlot image{animation:purr .09s linear infinite alternate}
+@keyframes purr{from{translate:-.5px 0}to{translate:.5px 1px}}
+.peth{position:absolute;margin:-8px;pointer-events:none;animation:peth 1.1s ease-out both}.peth svg{display:block;width:100%;height:100%}
+@keyframes peth{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translate(var(--dx),-90px) scale(.8)}}
 .intro.done #hap{display:none}
 .pinlbl{position:absolute;z-index:8;transform:translate(-50%,-100%);font:700 calc(var(--u)*17)/1 "Caveat",cursive;background:#FFFBF1;padding:calc(var(--u)*5) calc(var(--u)*10);border-radius:3px;box-shadow:0 1px 3px rgba(80,55,30,.35);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;color:#2a150b}
 
@@ -3190,6 +3196,86 @@ else setTimeout(auto, 0);
 
 </script>
 <script>
+/* Тактильный отклик. HAPTIC.play(имя) — ритм; HAPTIC.stroke(label, on) — «мурчание» под скользящим пальцем.
+   Android: navigator.vibrate, любые ритмы.
+   iPhone: единственный отклик Safari — щелчок <input type=checkbox switch>.
+     iOS 18–26.4: переключатель можно щёлкать из скрипта (около секунды после тапа) — ритм играется серией щелчков;
+     iOS 26.5+: из скрипта тихо; щёлкает настоящий тап (один раз) и палец, который ведёт бегунок через середину переключателя, —
+     поэтому при поглаживании невидимый переключатель держится под пальцем и сдвигается так, чтобы следующее движение пересекло середину.
+   Приём с поглаживанием — по мотивам библиотеки vibration (Ilyasse Salama, MIT). */
+(function () {
+  var IOS = "switch" in HTMLInputElement.prototype, lab = null, gen = 0;
+  /* удары: [старт мс, длительность мс]; у iPhone длинный удар = частые щелчки */
+  var P = {
+    1: [[0, 16]],
+    2: [[0, 16], [130, 22]],
+    3: [[0, 14], [110, 14], [220, 34]],                                      // бантик распускается
+    4: [[0, 22], [420, 14], [540, 14], [660, 14]],                           // лапка: тук-тук-тук изнутри
+    5: [[0, 12], [170, 14], [310, 18], [420, 22], [510, 28], [590, 60]],     // нарастает
+    6: [[0, 26], [75, 22], [150, 26], [225, 20], [300, 26], [390, 18], [500, 34]],   // дребезжит
+    7: [[0, 90], [150, 40], [980, 45], [1360, 28], [1600, 16]],              // крышка улетела; клубок прыг-прыг
+    8: [[0, 24], [140, 40], [620, 24], [760, 40]],                           // тук-тук, сердце
+    9: [[0, 30], [170, 640], [890, 60], [1040, 70]],                         // толчок, долгий полёт, приземлились
+    tick: [[0, 12]], ok: [[0, 14], [110, 40]], no: [[0, 14], [70, 14]]
+  };
+  function click() {
+    if (!lab) { lab = document.createElement("label"); var i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); lab.appendChild(i); }
+    lab.click();
+  }
+  function play(name, tapped) {   // tapped — первый щелчок уже дал сам тап
+    var b = P[name]; if (!b) return; gen++;
+    try {
+      if (navigator.vibrate) { var a = [], t = 0; b.forEach(function (x) { if (x[0] > t || a.length) { if (!a.length) a.push(0); a.push(x[0] - t); } a.push(x[1]); t = x[0] + x[1]; }); navigator.vibrate(a); return; }
+      if (!IOS) return;
+      var T = [], g = gen, t0 = performance.now(), k = 0;
+      b.forEach(function (x) { for (var s = x[0]; s <= x[0] + Math.max(0, x[1] - 40); s += 34) if (s < 960) T.push(s); });
+      if (tapped) T.shift();
+      (function step() {
+        if (g !== gen) return; var e = performance.now() - t0;
+        if (k < T.length && T[k] <= e + 2) { while (k + 1 < T.length && T[k + 1] <= e) k++; click(); k++; }
+        if (k < T.length) setTimeout(step, Math.max(0, T[k] - (performance.now() - t0)));
+      })();
+    } catch (e) {}
+  }
+
+  /* поглаживание: el — область, inp — переключатель на всю область (только iPhone); on.move(x,y,мс) → шаг в мс между щелчками или 0 — молчать; on.end(сдвинулся ли палец) */
+  var WIDE = 4000, HOLD = 250;
+  function stroke(el, inp, on) {
+    var d = null, back = 0;
+    function put() {
+      var b = el.getBoundingClientRect(), k = b.width / el.offsetWidth || 1;
+      inp.style.cssText = "-webkit-appearance:none;appearance:none;position:absolute;transform:none;top:0;height:8px;margin:0;padding:0;border:0;opacity:0;pointer-events:none;width:" + WIDE + "px;left:" + ((d.x - b.left) / k - (d.side ? .75 : .25) * WIDE) + "px";
+      void inp.offsetWidth;
+    }
+    function mine(l) { for (var i = 0; i < l.length; i++) if (l[i].identifier === d.id) return l[i]; }
+    var o = { passive: true, capture: true };
+    el.addEventListener("touchstart", function (e) {
+      if (d || !on.active()) return; var t = e.changedTouches[0];
+      d = { id: t.identifier, x: t.clientX, y: t.clientY, t0: performance.now(), side: 0, way: 0, last: 0, moved: false }; gen++;
+      if (inp) put();
+    }, o);
+    el.addEventListener("touchmove", function (e) {
+      if (!d) return; var t = mine(e.changedTouches); if (!t) return;
+      var now = performance.now(), dl = Math.hypot(t.clientX - d.x, t.clientY - d.y); d.way += dl; d.x = t.clientX; d.y = t.clientY; if (d.way > 12) d.moved = true;
+      if (d.moved) {
+        var gap = on.move(d.x, d.y, dl);
+        if (gap && now - d.last >= gap && (!inp || now - d.t0 >= HOLD)) { d.last = now; if (inp) d.side ^= 1; else try { navigator.vibrate && navigator.vibrate(Math.min(18, gap / 3)); } catch (_) {} }
+      }
+      if (inp) put();
+    }, o);
+    function end(e) {
+      if (!d || mine(e.touches)) return; var q = d; d = null;
+      if (inp && (q.moved || performance.now() - q.t0 >= 200)) { inp.style.display = "none"; void inp.offsetWidth; }
+      clearTimeout(back); if (inp) back = setTimeout(function () { if (!d) inp.style.cssText = ""; }, 420);
+      on.end(q.moved, e.type === "touchcancel");
+    }
+    el.addEventListener("touchend", end, o); el.addEventListener("touchcancel", end, o);
+  }
+  window.HAPTIC = { IOS: IOS, P: P, play: play, stroke: stroke };
+})();
+
+</script>
+<script>
 /* «Красная нить» v2 — оболочка: слайды, рваные плашки, скролл-снап, интро-коробка (7 тапов), ch10, финал.
    Сцены — SCENE.cover/box/ch1..ch10/final (см. CONTRACT.md). Всё внутри IIFE. */
 (function () {
@@ -3199,6 +3285,7 @@ else setTimeout(auto, 0);
 const TEXT = {
   title: "Про нас",
   subtitle: "с самого детского сада",
+  pet: "Погладь их",
   say: ["Тут кое-что для тебя. Постучи", "Ещё…", "Кажется, там что-то есть", "Почти!", "Тсс…", "Ещё чуть-чуть…", "Давай!", "Ой!", "Там кто-то есть…"],
   idle: "Постучи по коробке",
   hint: "листай вверх",
@@ -3222,7 +3309,7 @@ const TEXT = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const Q = new URLSearchParams(location.search);
 const STILL = Q.has("still");
-const HAP = "switch" in HTMLInputElement.prototype;   // Safari на iPhone: тап пальцем по <input switch> даёт тактильный щелчок; из скрипта (iOS 26.5+) его не вызвать
+const HAP = HAPTIC.IOS;   // iPhone: невидимый системный переключатель поверх коробки, см. scenes/haptic.js
 const RM = !!window.CALM || STILL;   // без анимации — только для проверки, по адресу с ?calm
 if (Q.has("w")) { const st = document.createElement("style"); st.textContent = `.stage{max-width:${+Q.get("w")}px!important}`; document.head.appendChild(st); }
 if (STILL) { const st = document.createElement("style"); st.textContent = ".on *,.on,.took *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.eyes,.tail,.hint svg{animation:none!important}.slide.on .tx .ln{animation-delay:0s!important}"; document.head.appendChild(st); }
@@ -3442,7 +3529,7 @@ Object.keys(FLOW).forEach(n => flowSafe(+n));
 if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => flowSafe(+e.target.closest(".slide").dataset.i))); Object.keys(FLOW).forEach(n => ro.observe($(".fig", slides[n]))); }
 
 /* ===== вибрация: Android — navigator.vibrate; iPhone — системный переключатель поверх коробки (см. #hap) ===== */
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const buzz = n => HAPTIC.play(n);
 
 /* ===== интро: коробка, 7 тапов ===== */
 const intro = slides[0], say = $("#say"), boxWrap = $("#boxWrap"), box = $("#box"), ball = $("#ball"), ithr = $("#ithr"), ithrp = $("#ithrp");
@@ -3464,10 +3551,10 @@ const hasLayer = !!el(".lid");
 function setSay(t) { if (RM) { say.textContent = t; return; } say.style.opacity = 0; setTimeout(() => { say.textContent = t; say.style.opacity = 1; }, 120); }
 function idleTip() { clearTimeout(idleT); if (!introDone && taps < TAPS) idleT = setTimeout(() => { say.textContent = TEXT.idle; say.classList.add("blink"); }, 10000); }
 const ghost = (e, s) => e && (e.style.opacity = s);
-function tap() {
-  if (BA) return tapBA();
+function tap(petted) {
+  if (BA) return tapBA(petted);
   const now = performance.now(); if (busy || taps >= 7 || now - lastTap < 250) return; lastTap = now; taps++;
-  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); idleTip();
+  say.classList.remove("blink"); HAPTIC.play(taps, HAP); idleTip();
   const lid = el(".lid") || box, tag = el(".tag"), sparks = $$(".sparks > *", box), glow = el(".glow");
   const wrap = boxWrap.firstElementChild;
   if (taps === 1) { // щель приоткрывается + «Ещё…»
@@ -3496,10 +3583,11 @@ function tap() {
   if (taps === 6) { anim(box, [{ transform: "rotate(0)" }, { transform: "rotate(-2.5deg)" }, { transform: "rotate(2.5deg)" }, { transform: "rotate(0)" }], { duration: 420, fill: "none", easing: "ease-in-out" }); if (hasLayer) anim(el(".lid"), [{ transform: "rotate(-16deg) translate(6px,-26px)" }, { transform: "rotate(-22deg) translate(10px,-40px)" }], { duration: 500 }); }
 }
 
-function tapBA() { // 1–4 реакции, 5 щель, 6 дрожь, 7 крышка улетает + клубок, 8 котята выглядывают, 9 выпрыгивают → box:done
+function tapBA(petted) { // 1–4 реакции, 5 щель, 6 дрожь, 7 крышка улетает + клубок, 8 котята выглядывают, 9 выпрыгивают → box:done
   const now = performance.now(); if (busy || taps >= TAPS || now - lastTap < 250) return; lastTap = now; taps++;
-  say.classList.remove("blink"); buzz(taps >= 5 ? 30 : 18); idleTip();
+  say.classList.remove("blink"); if (!(petted && HAP)) HAPTIC.play(taps, HAP); idleTip();
   BA.react(taps, box); if (window.BOXFX) BOXFX.go(taps, $("#fx"), RM);
+  if (taps === TAPS - 1) setTimeout(() => { if (taps === TAPS - 1) { setSay(TEXT.pet); $("#hap") && $("#hap").classList.add("pet"); } }, 1300);
   if (taps < TAPS) setSay(TEXT.say[Math.min(taps, TEXT.say.length - 1)]); else { busy = true; boxWrap.classList.add("open"); say.style.opacity = 0; }
 }
 
@@ -3551,8 +3639,30 @@ function setOpenedEmpty() {
   [lid, ballE, tag, kS, kB].forEach(e => e && (e.style.visibility = "hidden")); if (glow) glow.style.opacity = .8;
   box.classList.add("opened"); say.style.opacity = 0; ithr.style.opacity = 0;
 }
-if (HAP) $("#hap input").addEventListener("change", () => { if (!introDone) tap(); });   // щелчок и реакция коробки — в один момент
-else boxWrap.addEventListener("pointerdown", e => { e.preventDefault(); if (!introDone) tap(); });
+/* котята выглянули (8-й тап) — их можно погладить: мурчат под пальцем, летят сердечки, нагладили — выпрыгивают. Простой тап тоже работает */
+const petting = () => !introDone && taps === TAPS - 1 || jumpT && performance.now() - jumpT < 1300;
+let petted = 0, petT = 0, jumpT = 0, noTap = 0, heartT = 0;
+function petHeart(x, y) {
+  const now = performance.now(); if (now - heartT < 130) return; heartT = now;
+  const f = $("#fx"), b = f.getBoundingClientRect(), e = document.createElement("i"), c = ["#D7263D", "#F08CA0", "#E8892B"][heartT % 3 | 0], z = 14 + Math.random() * 12;
+  e.className = "peth"; e.style.cssText = `left:${x - b.left}px;top:${y - b.top - 20}px;width:${z}px;height:${z}px;--dx:${(Math.random() * 60 - 30).toFixed(0)}px`;
+  e.innerHTML = `<svg viewBox="0 0 24 22"><path fill="${c}" d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21Z"/></svg>`;
+  f.appendChild(e); setTimeout(() => e.remove(), 1100);
+}
+HAPTIC.stroke(HAP ? $("#hap") : boxWrap, HAP ? $("#hap input") : null, {
+  active: () => taps === TAPS - 1 && !busy,
+  move(x, y, dl) {
+    if (!petting()) return 0;
+    if (jumpT) return HAP ? 34 : 0;   // прыгнули — пока палец едет, частая длинная волна
+    const now = performance.now(); if (now - petT < 120) petted += now - petT; petT = now;
+    box.classList.add("purr"); petHeart(x, y); clearTimeout(idleT);
+    if (petted > 1300) { box.classList.remove("purr"); jumpT = now; lastTap = 0; tap(true); return HAP ? 34 : 0; }
+    return 95 - 45 * petted / 1300;   // мурчание густеет
+  },
+  end(moved, cancel) { box.classList.remove("purr"); if (moved) noTap = performance.now(); else if (!HAP && !cancel && taps === TAPS - 1) tap(); }
+});
+if (HAP) $("#hap input").addEventListener("change", () => { if (!introDone && performance.now() - noTap > 450 && !jumpT) tap(); });   // щелчок и реакция коробки — в один момент
+else boxWrap.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && taps === TAPS - 1) return; e.preventDefault(); if (!introDone) tap(); });
 boxWrap.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !introDone) { e.preventDefault(); tap(); } });
 deck.classList.add("lock"); idleTip();
 
@@ -3619,7 +3729,7 @@ function onEnter(i) {
     if (!lb) { lb = document.createElement("div"); lb.className = "pinlbl"; inn.appendChild(lb); }
     const r = p.getBoundingClientRect(), b = inn.getBoundingClientRect();
     lb.textContent = p.dataset.n; lb.style.left = (r.left - b.left + r.width / 2) + "px"; lb.style.top = (r.top - b.top) + "px"; lb.style.opacity = 1;
-    buzz(10); clearTimeout(tm); tm = setTimeout(() => lb.style.opacity = 0, 1800);
+    buzz("tick"); clearTimeout(tm); tm = setTimeout(() => lb.style.opacity = 0, 1800);
   });
 })();
 
@@ -3631,7 +3741,7 @@ function onEnter(i) {
     const f = e.target.closest && e.target.closest(".fig"); if (!f) return;
     const has = $(".pencil,.tap10,.penA,.penB", f);
     if (has && !e.target.closest(".pencil,.tap10,.penA,.penB")) return;
-    used = true; s.classList.add("took"); s.classList.remove("nudge"); buzz(20);
+    used = true; s.classList.add("took"); s.classList.remove("nudge"); buzz("ok");
     setTimeout(unlock, RM ? 0 : 4900); // дать карандашу долететь и ей — дорисовать дом и семью
   });
   /* пока карандаш не взят, финала в ленте просто нет — пролистнуть некуда */
@@ -3639,7 +3749,7 @@ function onEnter(i) {
   function unlock() { if (!fin.classList.contains("locked")) return; fin.classList.remove("locked"); paperize(); update(); clearTimeout(settleT); flowSafe(11); }
   if (Q.has("s") && +Q.get("s") === 11) unlock();
   let ty = 0, nt = 0;
-  const nudge = () => { if (!fin.classList.contains("locked") || !s.classList.contains("s4") || s.classList.contains("took") || nt) return; s.classList.add("nudge"); buzz(12); nt = setTimeout(() => { nt = 0; s.classList.remove("nudge"); }, 900); };
+  const nudge = () => { if (!fin.classList.contains("locked") || !s.classList.contains("s4") || s.classList.contains("took") || nt) return; s.classList.add("nudge"); buzz("no"); nt = setTimeout(() => { nt = 0; s.classList.remove("nudge"); }, 900); };
   s.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
   s.addEventListener("touchmove", e => { if (ty - e.touches[0].clientY > 30) nudge(); }, { passive: true });
   s.addEventListener("wheel", e => { if (e.deltaY > 0) nudge(); }, { passive: true });
