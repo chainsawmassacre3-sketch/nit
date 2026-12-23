@@ -502,12 +502,13 @@ i{font-style:normal;display:block}
 
 
 
-/* Глава 3 «Случайный класс». Таймлайн после .c3.on:
-   0–2.35 с она пишет в тетради (голова вниз, лёгкие кивки); 0.6–2.1 он выходит из-за правого косяка в проём (шаги с покачиванием);
-   2.1 «!» над ним; 2.35 её голова: вниз → вверх (crossfade + подскок), 2.6 «!» над ней; 0.9–2.95 шнур бежит из глубины коридора по полу, под его лапками, и вниз по классу;
-   дальше idle: дыхание. Базовое состояние = финальный кадр (для reduced-motion). */
+/* Глава 3 «Наконец-то». Таймлайн после .c3.on:
+   0–1.4 с она натягивает рукав (рывки); 1.4 вторая лапа в рукаве (подскок), 1.5–2.7 застёгивает; 0.9–2.4 он выходит из-за правого косяка;
+   2.4 «!» над ним; 2.7 она поднимает голову, куртка застёгнута, 2.95 «!» над ней; 0.9–2.95 шнур бежит по полу; дальше дыхание.
+   Базовое состояние = финальный кадр. */
 .c3 .k3-siam,.c3 .k3-mk{transform-box:view-box}
-.c3 .k3-hd{opacity:0}
+.c3 .k3-a,.c3 .k3-b{opacity:0}
+.c3 .k3-a,.c3 .k3-b,.c3 .k3-c{transform-box:view-box}
 
 /* шнур: основа рисуется stroke-dashoffset, скрутка и тень проявляются после */
 .c3 .k3-cord path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -519,14 +520,15 @@ i{font-style:normal;display:block}
 .c3 .k3-mk path{stroke:#E8892B;stroke-width:2.5;stroke-linecap:round;fill:none}
 
 /* ---------- сюжет ---------- */
-.c3.on .k3-walk{animation:c3walk 1.5s cubic-bezier(.25,.45,.35,1) .6s both}
-.c3.on .k3-step{animation:c3step .375s ease-in-out .6s 4}
-.c3.on .k3-mkb{animation:c3pop .45s cubic-bezier(.3,1.6,.5,1) 2.1s both}
+.c3.on .k3-walk{animation:c3walk 1.5s cubic-bezier(.25,.45,.35,1) .9s both}
+.c3.on .k3-step{animation:c3step .375s ease-in-out .9s 4}
+.c3.on .k3-mkb{animation:c3pop .45s cubic-bezier(.3,1.6,.5,1) 2.4s both}
 
-.c3.on .k3-hd{animation:c3vis 2.35s linear both,c3out .3s ease-in 2.35s both}
-.c3.on .k3-hu{animation:c3in .3s ease-out 2.35s both}
-.c3.on .k3-siam{animation:c3nod 1s ease-in-out 0s 2,c3hop .55s cubic-bezier(.3,.6,.4,1) 2.35s both,c3breath 3.6s ease-in-out 3.6s infinite}
-.c3.on .k3-mks{animation:c3pop .45s cubic-bezier(.3,1.6,.5,1) 2.6s both}
+.c3.on .k3-a{animation:c3vis 1.5s linear,c3tug .46s ease-in-out .1s 3}
+.c3.on .k3-b{animation:c3show .12s linear 1.4s,c3vis 1.3s linear 1.52s,c3zip .3s ease-in-out 1.75s 3}
+.c3.on .k3-c{animation:c3in .12s linear 2.7s both}
+.c3.on .k3-siam{animation:c3hop .42s cubic-bezier(.3,.6,.4,1) 1.4s,c3hop .55s cubic-bezier(.3,.6,.4,1) 2.7s,c3breath 3.6s ease-in-out 3.8s infinite}
+.c3.on .k3-mks{animation:c3pop .45s cubic-bezier(.3,1.6,.5,1) 2.95s both}
 
 .c3.on .k3-cord .thread{animation:c3draw var(--u) linear var(--d) both}
 .c3.on .k3-cord .k3-tw,.c3.on .k3-cord .k3-tl,.c3.on .k3-cord .k3-sh{animation:c3in .5s ease-out calc(var(--d) + var(--u)) both}
@@ -535,8 +537,9 @@ i{font-style:normal;display:block}
 @keyframes c3step{0%,100%{transform:none}50%{transform:translateY(-2.2px)}}
 @keyframes c3pop{0%{opacity:0;transform:scale(.2)}100%{opacity:1;transform:none}}
 @keyframes c3vis{from,to{opacity:1}}
-@keyframes c3nod{0%,100%{transform:none}50%{transform:translateY(.8px)}}
-@keyframes c3out{from{opacity:1}to{opacity:0}}
+@keyframes c3tug{0%,100%{transform:none}35%{transform:rotate(-2.6deg) translate(-1px,-1.5px)}70%{transform:rotate(1.2deg)}}
+@keyframes c3zip{0%,100%{transform:none}50%{transform:translateY(-1.4px) scale(.995,1.008)}}
+@keyframes c3show{from{opacity:0}to{opacity:1}}
 @keyframes c3in{from{opacity:0}}
 @keyframes c3hop{0%{transform:translateY(1px)}45%{transform:translateY(-4px)}100%{transform:none}}
 @keyframes c3breath{0%,100%{transform:none}50%{transform:scale(1.004,1.01)}}
@@ -1215,7 +1218,7 @@ if (CALM) { document.getElementById("calm").media = "all"; document.getElementBy
 var SCENE=window.SCENE||{};
 </script>
 <script>
-var ASSET=(function(){var have=["blur/ch1", "blur/ch2", "blur/ch3", "blur/ch5", "blur/ch7", "ch1/bg_kindergarten", "ch1/black_push", "ch1/black_sit_offer", "ch1/gum_insert", "ch1/gum_wrapper", "ch1/ring", "ch1/ring_flat", "ch1/siam_sit_paws", "ch10/black_paw_top", "ch10/black_paws_top", "ch10/black_paws_top_empty", "ch10/notebook", "ch10/page_back", "ch10/page_front", "ch10/pencil", "ch10/siam_paw_pencil", "ch10/siam_paw_top", "ch10/siam_paws_bottom", "ch10/siam_paws_bottom_pencil", "ch10/sketch_left", "ch10/sketch_right", "ch10/tabs", "ch10/yarn_big", "ch2/bg_school", "ch2/bg_school2", "ch2/black_walk_1", "ch2/black_walk_2", "ch2/black_walk_3", "ch2/black_walk_4", "ch2/black_walk_a", "ch2/black_walk_b", "ch2/black_walk_sheet", "ch2/class_down", "ch2/class_strip", "ch2/class_up", "ch2/siam_walk_1", "ch2/siam_walk_2", "ch2/siam_walk_3", "ch2/siam_walk_4", "ch2/siam_walk_a", "ch2/siam_walk_b", "ch2/siam_walk_sheet", "ch3/bg_class", "ch3/bg_classroom", "ch3/black_doorway", "ch3/black_peek", "ch3/door_leaf", "ch3/siam_at_desk", "ch3/siam_at_desk_down", "ch3/siam_body_bench", "ch3/siam_head_down", "ch3/siam_head_up", "ch4/black_sit_away", "ch4/grass_tuft_1", "ch4/grass_tuft_2", "ch4/siam_sit_away", "ch5/bg_meadow", "ch5/bird_a", "ch5/bird_b", "ch5/black_run_a", "ch5/black_run_b", "ch5/daisy", "ch5/siam_run_a", "ch5/siam_run_b", "ch6/black_wall", "ch6/city_a", "ch6/city_b", "ch6/pin", "ch6/plane", "ch6/siam_graduate", "ch6/train", "ch7/bed_kittens", "ch7/bg_room", "ch7/black_lie", "ch7/cat_bed", "ch7/siam_lie", "ch7/suitcase", "ch8/kittens_backpacks", "ch8/map", "ch8/stamp_armenia", "ch8/stamp_azerbaijan", "ch8/stamp_france", "ch8/stamp_georgia", "ch8/stamp_indonesia", "ch8/stamp_kazakhstan", "ch8/stamp_kyrgyzstan", "ch8/stamp_singapore", "ch8/stamp_tajikistan", "ch8/stamp_thailand", "ch8/stamp_turkey", "ch8/stamp_uae", "ch8/stamp_uzbekistan", "ch8/stamp_vietnam", "ch9/black_guard_spear_down", "ch9/black_guard_spear_up", "ch9/dog_1", "ch9/dog_2", "ch9/dust", "ch9/hill", "ch9/mouse_1", "ch9/mouse_2", "ch9/rival_cat", "ch9/shield_black", "ch9/shield_siam", "ch9/siam_guard_spear_down", "ch9/siam_guard_spear_up", "contact_sheet", "contact_sheet_A", "contact_sheet_B", "contact_sheet_ch10", "contact_sheet_ch9", "contact_sheet_fix", "contact_sheet_fix2", "final/bg_evening", "final/kittens_together", "final/pencils", "final/sprig", "final/star_bow", "heroes/black_ref", "heroes/siam_ref", "intro/ball", "intro/black_jump", "intro/black_land", "intro/black_leap", "intro/black_peek_box", "intro/black_sit_happy", "intro/black_turn_atlas", "intro/box_body", "intro/box_lid", "intro/glow", "intro/siam_jump", "intro/siam_land", "intro/siam_leap", "intro/siam_peek_box", "intro/siam_sit_happy", "intro/siam_turn_atlas"],set={};have.forEach(function(n){set[n]=1});function ph(n){var t=String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;');var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b4aa"/><stop offset="1" stop-color="#8f8a80"/></linearGradient></defs><ellipse cx="512" cy="340" rx="230" ry="250" fill="url(#g)" opacity=".55"/><path d="M200 980C200 700 330 560 512 560S824 700 824 980Z" fill="url(#g)" opacity=".55"/><text x="512" y="520" text-anchor="middle" font-family="sans-serif" font-size="64" fill="#fff" stroke="#555" stroke-width="2">'+t+'</text></svg>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}return function(n){n=String(n).replace(/\.(png|webp)$/,'');return set[n]?'assets/'+n+'.webp':ph(n)}})();
+var ASSET=(function(){var have=["blur/ch1", "blur/ch2", "blur/ch3", "blur/ch5", "blur/ch7", "ch1/bg_kindergarten", "ch1/black_push", "ch1/black_sit_offer", "ch1/gum_insert", "ch1/gum_wrapper", "ch1/ring", "ch1/ring_flat", "ch1/siam_sit_paws", "ch10/black_paw_top", "ch10/black_paws_top", "ch10/black_paws_top_empty", "ch10/notebook", "ch10/page_back", "ch10/page_front", "ch10/pencil", "ch10/siam_paw_pencil", "ch10/siam_paw_top", "ch10/siam_paws_bottom", "ch10/siam_paws_bottom_pencil", "ch10/sketch_left", "ch10/sketch_right", "ch10/tabs", "ch10/yarn_big", "ch2/bg_school", "ch2/bg_school2", "ch2/black_walk_1", "ch2/black_walk_2", "ch2/black_walk_3", "ch2/black_walk_4", "ch2/black_walk_a", "ch2/black_walk_b", "ch2/black_walk_sheet", "ch2/class_down", "ch2/class_strip", "ch2/class_up", "ch2/siam_walk_1", "ch2/siam_walk_2", "ch2/siam_walk_3", "ch2/siam_walk_4", "ch2/siam_walk_a", "ch2/siam_walk_b", "ch2/siam_walk_sheet", "ch3/bg_class", "ch3/bg_classroom", "ch3/bg_cloakroom", "ch3/black_doorway", "ch3/black_peek", "ch3/door_leaf", "ch3/siam_at_desk", "ch3/siam_at_desk_down", "ch3/siam_body_bench", "ch3/siam_coat_a", "ch3/siam_coat_b", "ch3/siam_coat_c", "ch3/siam_head_down", "ch3/siam_head_up", "ch4/black_sit_away", "ch4/grass_tuft_1", "ch4/grass_tuft_2", "ch4/siam_sit_away", "ch5/bg_meadow", "ch5/bird_a", "ch5/bird_b", "ch5/black_run_a", "ch5/black_run_b", "ch5/daisy", "ch5/siam_run_a", "ch5/siam_run_b", "ch6/black_wall", "ch6/city_a", "ch6/city_b", "ch6/pin", "ch6/plane", "ch6/siam_graduate", "ch6/train", "ch7/bed_kittens", "ch7/bg_room", "ch7/black_lie", "ch7/cat_bed", "ch7/siam_lie", "ch7/suitcase", "ch8/kittens_backpacks", "ch8/map", "ch8/stamp_armenia", "ch8/stamp_azerbaijan", "ch8/stamp_france", "ch8/stamp_georgia", "ch8/stamp_indonesia", "ch8/stamp_kazakhstan", "ch8/stamp_kyrgyzstan", "ch8/stamp_singapore", "ch8/stamp_tajikistan", "ch8/stamp_thailand", "ch8/stamp_turkey", "ch8/stamp_uae", "ch8/stamp_uzbekistan", "ch8/stamp_vietnam", "ch9/black_guard_spear_down", "ch9/black_guard_spear_up", "ch9/dog_1", "ch9/dog_2", "ch9/dust", "ch9/hill", "ch9/mouse_1", "ch9/mouse_2", "ch9/rival_cat", "ch9/shield_black", "ch9/shield_siam", "ch9/siam_guard_spear_down", "ch9/siam_guard_spear_up", "contact_sheet", "contact_sheet_A", "contact_sheet_B", "contact_sheet_ch10", "contact_sheet_ch9", "contact_sheet_fix", "contact_sheet_fix2", "final/bg_evening", "final/kittens_together", "final/pencils", "final/sprig", "final/star_bow", "heroes/black_ref", "heroes/siam_ref", "intro/ball", "intro/black_jump", "intro/black_land", "intro/black_leap", "intro/black_peek_box", "intro/black_sit_happy", "intro/black_turn_atlas", "intro/box_body", "intro/box_lid", "intro/glow", "intro/siam_jump", "intro/siam_land", "intro/siam_leap", "intro/siam_peek_box", "intro/siam_sit_happy", "intro/siam_turn_atlas"],set={};have.forEach(function(n){set[n]=1});function ph(n){var t=String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;');var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b4aa"/><stop offset="1" stop-color="#8f8a80"/></linearGradient></defs><ellipse cx="512" cy="340" rx="230" ry="250" fill="url(#g)" opacity=".55"/><path d="M200 980C200 700 330 560 512 560S824 700 824 980Z" fill="url(#g)" opacity=".55"/><text x="512" y="520" text-anchor="middle" font-family="sans-serif" font-size="64" fill="#fff" stroke="#555" stroke-width="2">'+t+'</text></svg>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}return function(n){n=String(n).replace(/\.(png|webp)$/,'');return set[n]?'assets/'+n+'.webp':ph(n)}})();
 </script>
 <script>
 /* ============================================================
@@ -1912,11 +1915,9 @@ ${cord}
 
 </script>
 <script>
-/* Глава 3 «Случайный класс»: она сидит за партой и пишет в тетради; в дверном проёме из-за косяка выходит он (в полный рост, лапы на полу проёма),
-   она поднимает голову, над обоими «!», красный шнур тянется от его поднятой лапки к ней.
-   Слои — PNG из assets/ch3 (через ASSET): bg_classroom (1024×1536), siam_at_desk / siam_at_desk_down (1024², совпадают по контуру), black_doorway (1024²).
-   Чтобы она сидела ЗА партой, крышка парты вырезается из того же фона (clipPath-полигон) и кладётся поверх её туловища,
-   а тетрадь, лапки и ранец (нижняя часть её картинки) ещё раз кладутся поверх крышки — «стоят» на парте.
+/* Глава 3 «Наконец-то»: школьная раздевалка, она собирается домой — натягивает рукав, застёгивает куртку; в дверях появляется он,
+   она поднимает голову, над обоими «!», красный шнур бежит из коридора под его лапками.
+   Слои — PNG из assets/ch3: bg_cloakroom (tools/make_cloakroom.py), siam_coat_a/b/c (tools/make_siam_coat.py, 1024², тела совпадают), black_doorway.
    Раскладка — в пикселях фона (B → viewBox 0 0 360 440 через px()). Анимации в css/ch3.css (.c3.on). */
 window.SCENE = window.SCENE || {};
 window.ASSET = window.ASSET || (n => {
@@ -1934,12 +1935,8 @@ SCENE.ch3 = () => {
     /* он: картинка 1024², тело x 210…796, уши y 329, лапы y 894 (px картинки); k — px фона на px картинки,
        рост 565·k ≈ 318 px фона ≈ 45 % высоты проёма (280…1000); лапы на полу проёма y≈985 */
     black: { k: .563, bx: 527, feetY: 985 },
-    /* она: картинка 1024², тетрадь+ранец стоят на крышке парты низом y=1110; центр тела (x≈410 картинки) над стулом */
-    siam: { k: .5, cx: 245, baseY: 1100, rot: -4 },
-    /* крышка парты в фоне (полигон, px фона) */
-    desk: [[0, 1026], [440, 986], [472, 994], [600, 1158], [597, 1186], [576, 1198], [122, 1258], [92, 1246], [18, 1092], [0, 1084]],
-    /* что из её картинки лежит ПОВЕРХ крышки (px картинки): тетрадь, лапки, ранец */
-    front: [196, 640, 960, 1000]
+    /* она: картинка 1024², между стопами x 527, подошвы y 1000 */
+    siam: { k: .63, cx: 330, feetY: 1335 }
   };
 
   /* --- он --- */
@@ -1949,16 +1946,10 @@ SCENE.ch3 = () => {
   const jx = px(L.jambR, 0)[0];
 
   /* --- она --- */
-  const C = L.siam, sx = C.cx - 410 * C.k, sy = C.baseY - 995 * C.k;
-  const [sX, sY] = px(sx, sy), sW = f(1024 * C.k * S), ks = C.k * S;
-  const sp = (ix, iy) => [f(sX + ix * ks), f(sY + iy * ks)];
-  const [pvx, pvy] = sp(410, 995);              /* точка вращения — низ тетради, центр */
-  const siamT = `rotate(${C.rot} ${pvx} ${pvy})`;
-  const [fx0, fy0] = sp(L.front[0], L.front[1]), [fx1, fy1] = sp(L.front[2], L.front[3]);
+  const C = L.siam, ks = C.k * S, [sX, sY] = px(C.cx - 527 * C.k, C.feetY - 1000 * C.k), sW = f(1024 * ks);
+  const sp = (ix, iy) => [f(sX + ix * ks), f(sY + iy * ks)], [pvx, pvy] = sp(527, 1000), o = `transform-origin:${pvx}px ${pvy}px`;
 
   const img = (name, x, y, w, h, extra = "") => `<image href="${ASSET("ch3/" + name)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"${extra}/>`;
-  const siamPair = clip => `<g class="k3-hd">${img("siam_at_desk_down", sX, sY, sW, sW, clip)}</g><g class="k3-hu">${img("siam_at_desk", sX, sY, sW, sW, clip)}</g>`;
-  const deskPts = L.desk.map(([x, y]) => px(x, y).join(" ")).join(" ");
   const [bgX, bgY] = px(0, 0), bgW = f(1024 * S), bgH = f(1536 * S);
 
   /* шнур: бежит из глубины коридора по полу, под его лапками через порог и по полу класса вниз (px фона; ширина растёт к зрителю) */
@@ -1972,22 +1963,19 @@ SCENE.ch3 = () => {
     const g = (a * dir - 90) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g);
     return `M${f(cx + c * 7)} ${f(cy + s * 7)}L${f(cx + c * r)} ${f(cy + s * r)}`;
   }).join("");
-  const [mbx, mby] = bp(330, 330), [msx, msy] = sp(640, 70);
+  const [mbx, mby] = bp(330, 330), [msx, msy] = sp(640, 60);
 
   return `<defs>
 <filter id="k3bl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="8"/></filter>
 <mask id="k3m" maskUnits="userSpaceOnUse" x="-60" y="-60" width="480" height="560"><rect x="${f(bgX + 6)}" y="6" width="${f(bgW - 12)}" height="428" rx="22" fill="#fff" filter="url(#k3bl)"/></mask>
 <clipPath id="k3door"><rect x="${f(bX - 30)}" y="0" width="${f(jx - bX + 30)}" height="${f(bY + 900 * kb)}"/></clipPath>
-<clipPath id="k3desk"><polygon points="${deskPts}"/></clipPath>
-<clipPath id="k3front"><rect x="${fx0}" y="${fy0}" width="${f(fx1 - fx0)}" height="${f(fy1 - fy0)}"/></clipPath>
 </defs>
 <g class="s3" mask="url(#k3m)">
-<g class="k3-bg">${img("bg_classroom", bgX, bgY, bgW, bgH)}</g>
+<g class="k3-bg">${img("bg_cloakroom", bgX, bgY, bgW, bgH)}</g>
 ${cord}
 <g clip-path="url(#k3door)"><g class="k3-walk"><g class="k3-step">${img("black_doorway", bX, bY, bW, bW)}</g></g></g>
-<g transform="${siamT}"><g class="k3-siam" style="transform-origin:${pvx}px ${pvy}px">${siamPair("")}</g></g>
-<g class="k3-desk" clip-path="url(#k3desk)">${img("bg_classroom", bgX, bgY, bgW, bgH)}</g>
-<g transform="${siamT}"><g class="k3-siam" style="transform-origin:${pvx}px ${pvy}px">${siamPair(' clip-path="url(#k3front)"')}</g></g>
+<ellipse cx="${pvx}" cy="${f(pvy - 2)}" rx="${f(210 * ks)}" ry="${f(30 * ks)}" fill="#5a2a10" opacity=".28"/>
+<g class="k3-siam" style="${o}"><g class="k3-a" style="${o}">${img("siam_coat_a", sX, sY, sW, sW)}</g><g class="k3-b" style="${o}">${img("siam_coat_b", sX, sY, sW, sW)}</g><g class="k3-c" style="${o}">${img("siam_coat_c", sX, sY, sW, sW)}</g></g>
 <g class="k3-mk k3-mkb" style="transform-origin:${mbx}px ${mby}px"><path d="${marks(mbx, mby, -1)}"/></g>
 <g class="k3-mk k3-mks" style="transform-origin:${msx}px ${msy}px"><path d="${marks(msx, msy, 1)}"/></g>
 </g>`;
